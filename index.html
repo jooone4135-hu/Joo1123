@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>부싼라이어 (Busan Liar) - 부산 테마 파티 웹게임</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(160deg, #023e8a 0%, #0077b6 50%, #0096c7 100%);
+      min-height: 100dvh;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overflow-x: hidden;
+    }
+
+    .font-title {
+      font-family: 'Black Han Sans', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .wave-bg {
+      background-image: radial-gradient(circle at 20% 20%, rgba(255, 209, 102, 0.14) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(144, 224, 239, 0.2) 0%, transparent 50%);
+    }
+
+    .secret-card {
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease;
+    }
+    .secret-card:active, .secret-card.is-holding {
+      transform: scale(0.97);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-screen {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    @keyframes popReveal {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-reveal {
+      animation: popReveal 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes floatEmojiUp {
+      0% {
+        opacity: 0;
+        transform: translateY(20px) scale(0.6);
+      }
+      15% {
+        opacity: 1;
+        transform: translateY(0px) scale(1.15);
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-220px) scale(1.25);
+      }
+    }
+    .floating-emoji {
+      position: fixed;
+      bottom: 110px;
+      z-index: 60;
+      pointer-events: none;
+      animation: floatEmojiUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="wave-bg text-slate-900 flex flex-col justify-between items-center p-4 sm:p-6">
+
+  <!-- 상단 헤더 영역 -->
+  <header class="w-full max-w-md flex items-center justify-between pt-1 pb-3">
+    <button onclick="resetToHome()" class="flex items-center gap-2 text-left focus:outline-none group">
+      <div class="w-10 h-10 rounded-2xl bg-[#FFD166] flex items-center justify-center shadow-md group-active:scale-95 transition">
+        <svg class="w-6 h-6 text-[#023e8a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 16c2.5-2 5.5-2 8 0s5.5 2 8 0 4-1.5 4-1.5" />
+          <path d="M2 20c2.5-2 5.5-2 8 0s5.5 2 8 0 4-1.5 4-1.5" />
+          <path d="M6 9c2-3 5-3 6 0 1-3 4-3 6 0" />
+        </svg>
+      </div>
+      <div>
+        <span class="text-[11px] font-bold tracking-wider uppercase text-[#FFD166] block">BUSAN LOCAL PARTY GAME</span>
+        <h1 class="font-title text-2xl text-white leading-none tracking-tight">부싼라이어</h1>
+      </div>
+    </button>
+
+    <button onclick="copyShareLink()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-2xl backdrop-blur-sm border border-white/20 transition shadow-sm">
+      <svg class="w-4 h-4 text-[#FFD166]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+      </svg>
+      <span>링크 공유</span>
+    </button>
+  </header>
+
+  <!-- 메인 앱 컨테이너 -->
+  <main class="w-full max-w-md flex-1 flex flex-col justify-center my-auto">
+
+    <!-- ==================== [화면 1] 시작 및 설정 화면 (LOBBY) ==================== -->
+    <section id="screen-lobby" class="animate-screen bg-white rounded-3xl p-6 shadow-2xl border border-white/40">
+      <div class="text-center mb-4">
+        <span class="inline-block bg-sky-100 text-[#0077B6] text-xs font-extrabold px-3 py-1 rounded-full mb-2">
+          광안리·서면 웨이팅 필수 인싸게임
+        </span>
+        <h2 class="text-xl font-black text-slate-800">부산 로컬 라이어를 찾아라!</h2>
+        <p class="text-xs text-slate-500 mt-1">AI 부산 친구들과 혼자 즐기거나, 친구들과 함께하세요!</p>
+      </div>
+
+      <!-- 3가지 플레이 모드 선택 탭 -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1.5 rounded-2xl mb-4">
+        <button type="button" id="tab-ai" onclick="switchPlayMode('ai')"
+          class="py-2.5 px-1 rounded-xl bg-white text-[#0077B6] font-black text-[11px] shadow-sm transition">
+          🤖 AI랑 혼자하기
+        </button>
+        <button type="button" id="tab-online" onclick="switchPlayMode('online')"
+          class="py-2.5 px-1 rounded-xl text-slate-500 font-bold text-[11px] transition">
+          🌐 각자 폰으로
+        </button>
+        <button type="button" id="tab-local" onclick="switchPlayMode('local')"
+          class="py-2.5 px-1 rounded-xl text-slate-500 font-bold text-[11px] transition">
+          📱 폰 한 대로
+        </button>
+      </div>
+
+      <!-- [모드 0] AI 대전 모드 (1인 플레이) -->
+      <div id="panel-ai" class="space-y-3.5">
+        <!-- 내 닉네임 & AI 인원 설정 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80">
+            <label for="ai-nickname-input" class="text-[11px] font-extrabold text-slate-600 block mb-1">내 닉네임</label>
+            <input id="ai-nickname-input" type="text" maxlength="10" value="부산토박이" placeholder="닉네임 입력"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0077B6]" />
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 flex flex-col justify-between">
+            <span class="text-[11px] font-extrabold text-slate-600 block">총 참여 인원 (나+AI)</span>
+            <div class="flex items-center justify-between mt-1">
+              <button type="button" onclick="changeAiTotalCount(-1)" class="w-8 h-8 rounded-xl bg-white border border-slate-300 font-black text-base text-slate-700 active:scale-90">−</button>
+              <span class="text-base font-black text-[#0077B6]"><span id="ai-total-count-display">4</span>명</span>
+              <button type="button" onclick="changeAiTotalCount(1)" class="w-8 h-8 rounded-xl bg-white border border-slate-300 font-black text-base text-slate-700 active:scale-90">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI 난이도 설정 -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-extrabold text-slate-600">AI 추리 & 거짓말 난이도</span>
+            <span id="ai-difficulty-desc" class="text-[10px] font-bold text-[#0077B6]">적당한 눈치와 거짓말 연기</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="selectAiDifficulty('easy')" data-diff="easy"
+              class="ai-diff-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs transition">
+              🐣 하수
+            </button>
+            <button type="button" onclick="selectAiDifficulty('normal')" data-diff="normal"
+              class="ai-diff-btn py-2 px-2 rounded-xl border-2 border-[#0077B6] bg-sky-50 text-[#0077B6] font-black text-xs transition">
+              🧠 중수
+            </button>
+            <button type="button" onclick="selectAiDifficulty('hard')" data-diff="hard"
+              class="ai-diff-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs transition">
+              🔥 고수
+            </button>
+          </div>
+        </div>
+
+        <!-- 부산 테마 선택 (AI 모드용) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-slate-700">부산 테마 선택</span>
+            <span class="text-[11px] font-bold text-[#0077B6]">부산 AI 봇과 실시간 심리전</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectCategory('food')" data-cat="food"
+              class="cat-btn p-2.5 rounded-2xl border-2 border-[#0077B6] bg-sky-50/80 flex flex-col items-center text-center transition">
+              <span class="text-xl mb-0.5">🍲</span>
+              <span class="font-extrabold text-slate-900 text-xs">부산 맛집</span>
+            </button>
+            <button type="button" onclick="selectCategory('spot')" data-cat="spot"
+              class="cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white flex flex-col items-center text-center transition">
+              <span class="text-xl mb-0.5">🌉</span>
+              <span class="font-extrabold text-slate-900 text-xs">부산 명소</span>
+            </button>
+            <button type="button" onclick="selectCategory('dialect')" data-cat="dialect"
+              class="cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white flex flex-col items-center text-center transition">
+              <span class="text-xl mb-0.5">🗣️</span>
+              <span class="font-extrabold text-slate-900 text-xs">부산 사투리</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" onclick="startAiGame()"
+          class="w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-lg shadow-amber-500/25 transition flex items-center justify-center gap-2">
+          <span>🤖 AI 친구들과 바로 시작하기</span>
+        </button>
+      </div>
+
+      <!-- [모드 A] 온라인 멀티플레이 방 만들기 / 입장하기 -->
+      <div id="panel-online" class="hidden space-y-4">
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80">
+          <label for="nickname-input" class="text-xs font-extrabold text-slate-700 block mb-1.5">내 닉네임</label>
+          <input id="nickname-input" type="text" maxlength="10" placeholder="예: 광안리갈매기"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-[#0077B6]" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-slate-700">방 생성 시 부산 테마 선택</span>
+            <span class="text-[11px] font-bold text-[#0077B6]">각 16개 제시어 내장</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2" id="online-category-buttons">
+            <button type="button" onclick="selectCategory('food')" data-cat="food"
+              class="cat-btn p-2.5 rounded-2xl border-2 border-[#0077B6] bg-sky-50/80 flex flex-col items-center text-center transition">
+              <span class="text-xl mb-0.5">🍲</span>
+              <span class="font-extrabold text-slate-900 text-xs">부산 맛집</span>
+            </button>
+            <button type="button" onclick="selectCategory('spot')" data-cat="spot"
+              class="cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white flex flex-col items-center text-center transition">
+              <span class="text-xl mb-0.5">🌉</span>
+              <span class="font-extrabold text-slate-900 text-xs">부산 명소</span>
+            </button>
+            <button type="button" onclick="selectCategory('dialect')" data-cat="dialect"
+              class="cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white flex flex-col items-center text-center transition">
+              <span class="text-xl mb-0.5">🗣️</span>
+              <span class="font-extrabold text-slate-900 text-xs">부산 사투리</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="create-room-btn" onclick="createOnlineRoom()"
+          class="w-full py-3.5 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-lg shadow-amber-500/25 transition">
+          🚀 새 게임방 만들기 (방장)
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-400">또는 초대 코드로 입장</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="room-code-input" type="text" maxlength="6" placeholder="6자리 코드 (예: A8K92P)"
+            class="flex-1 px-3.5 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-sm font-black uppercase tracking-widest text-center text-slate-900 focus:outline-none focus:border-[#0077B6]" />
+          <button id="join-room-btn" onclick="joinOnlineRoom()"
+            class="px-5 py-3 rounded-2xl bg-[#0077B6] hover:bg-[#023e8a] active:scale-95 text-white font-black text-sm transition shadow-md">
+            입장
+          </button>
+        </div>
+      </div>
+
+      <!-- [모드 B] 한 기기 오프라인 패스앤플레이 모드 -->
+      <div id="panel-local" class="hidden">
+        <div class="bg-slate-50 rounded-2xl p-4 mb-4 border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-slate-400 block">STEP 01</span>
+              <span class="text-base font-extrabold text-slate-800">참여 인원수</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <button onclick="changePlayerCount(-1)" aria-label="인원 감소"
+                class="w-12 h-12 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-black text-2xl flex items-center justify-center active:scale-90 active:bg-slate-100 transition shadow-sm">
+                −
+              </button>
+              <div class="w-14 text-center">
+                <span id="player-count-display" class="text-3xl font-black text-[#0077B6]">4</span>
+                <span class="text-sm font-bold text-slate-500">명</span>
+              </div>
+              <button onclick="changePlayerCount(1)" aria-label="인원 증가"
+                class="w-12 h-12 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-black text-2xl flex items-center justify-center active:scale-90 active:bg-slate-100 transition shadow-sm">
+                +
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2 text-right">※ 최소 3명 ~ 최대 8명까지 가능 (라이어 1명)</p>
+        </div>
+
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-base font-extrabold text-slate-800">STEP 02. 부산 테마 선택</span>
+            <span class="text-xs font-bold text-[#0077B6]">각 16개 제시어 내장</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5" id="category-buttons">
+            <button type="button" onclick="selectCategory('food')" data-cat="food"
+              class="cat-btn w-full p-3.5 rounded-2xl border-2 border-[#0077B6] bg-sky-50/80 flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🍲</span>
+                <div>
+                  <div class="font-extrabold text-slate-900 text-sm">부산 맛집 & 로컬 푸드</div>
+                  <div class="text-xs text-slate-500">돼지국밥, 씨앗호떡, 밀면, 낙곱새 등</div>
+                </div>
+              </div>
+              <span class="check-badge w-6 h-6 rounded-full bg-[#0077B6] text-white flex items-center justify-center text-xs font-bold">✓</span>
+            </button>
+
+            <button type="button" onclick="selectCategory('spot')" data-cat="spot"
+              class="cat-btn w-full p-3.5 rounded-2xl border-2 border-slate-200 bg-white flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🌉</span>
+                <div>
+                  <div class="font-extrabold text-slate-900 text-sm">광안리·해운대 부산 명소</div>
+                  <div class="text-xs text-slate-500">광안대교, 감천문화마을, 자갈치시장 등</div>
+                </div>
+              </div>
+              <span class="check-badge w-6 h-6 rounded-full bg-slate-200 text-transparent flex items-center justify-center text-xs font-bold">✓</span>
+            </button>
+
+            <button type="button" onclick="selectCategory('dialect')" data-cat="dialect"
+              class="cat-btn w-full p-3.5 rounded-2xl border-2 border-slate-200 bg-white flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🗣️</span>
+                <div>
+                  <div class="font-extrabold text-slate-900 text-sm">찐 부산 사투리</div>
+                  <div class="text-xs text-slate-500">단디해라, 억수로, 살아있네, 쪼매 등</div>
+                </div>
+              </div>
+              <span class="check-badge w-6 h-6 rounded-full bg-slate-200 text-transparent flex items-center justify-center text-xs font-bold">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="startGame()"
+          class="w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-lg shadow-lg shadow-amber-500/25 transition flex items-center justify-center gap-2">
+          <span>한 기기로 시작하기</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 게임 규칙 요약 버튼 -->
+      <div class="mt-3">
+        <button onclick="toggleRulesModal(true)"
+          class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200/70 text-slate-600 font-bold text-xs transition">
+          ❓ 처음 해보시나요? 10초 게임 방법 보기
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== [온라인 대기실 화면] (ONLINE_WAITING) ==================== -->
+    <section id="screen-online-room" class="hidden animate-screen bg-white rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span id="room-theme-badge" class="bg-sky-100 text-[#0077B6] text-xs font-extrabold px-3 py-1 rounded-full">
+          🍲 부산 맛집
+        </span>
+        <button onclick="leaveOnlineRoom()" class="text-xs font-bold text-slate-400 hover:text-rose-500">
+          방 나가기 ✕
+        </button>
+      </div>
+
+      <div class="bg-gradient-to-r from-[#023e8a] to-[#0077B6] rounded-2xl p-4 text-white text-center mb-4 shadow-md">
+        <span class="text-[11px] font-bold text-sky-200 block mb-0.5">친구에게 아래 방 코드를 알려주세요!</span>
+        <div class="flex items-center justify-center gap-2.5">
+          <span id="display-room-code" class="text-3xl font-black tracking-widest text-[#FFD166]">------</span>
+          <button onclick="copyRoomInvite()" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-extrabold text-white transition">
+            초대 복사
+          </button>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-black text-slate-800">참여 중인 친구들</span>
+          <span id="online-player-count" class="text-xs font-extrabold text-[#0077B6]">0 / 8명</span>
+        </div>
+        <div id="online-players-list" class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1"></div>
+      </div>
+
+      <div id="host-controls" class="hidden">
+        <button id="online-start-btn" onclick="startOnlineGame()"
+          class="w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-lg transition">
+          🎮 전원 준비 완료! 게임 시작
+        </button>
+      </div>
+      <div id="guest-waiting-msg" class="hidden text-center py-3.5 px-4 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold">
+        ⏳ 방장이 게임을 시작할 때까지 잠시만 기다려주세요...
+      </div>
+
+      <div class="mt-4 pt-4 border-t border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-black text-slate-700">💬 대기실 수다 & 이모티콘</span>
+          <span class="text-[10px] font-bold text-slate-400">터치하면 모두에게 날아가요!</span>
+        </div>
+        <div class="grid grid-cols-6 gap-1.5 mb-2.5">
+          <button type="button" onclick="sendRoomEmoji('😂')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-lg transition">😂</button>
+          <button type="button" onclick="sendRoomEmoji('🕵️')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-lg transition">🕵️</button>
+          <button type="button" onclick="sendRoomEmoji('😱')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-lg transition">😱</button>
+          <button type="button" onclick="sendRoomEmoji('🔥')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-lg transition">🔥</button>
+          <button type="button" onclick="sendRoomEmoji('🤔')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-lg transition">🤔</button>
+          <button type="button" onclick="sendRoomEmoji('👏')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-lg transition">👏</button>
+        </div>
+        <div id="lobby-chat-log" class="h-28 overflow-y-auto bg-slate-50 rounded-2xl p-2.5 mb-2 space-y-1.5 border border-slate-200/80 text-xs">
+          <div class="text-center text-[11px] text-slate-400 py-6">친구들과 인사를 나누거나 이모티콘을 눌러보세요!</div>
+        </div>
+        <form onsubmit="sendRoomChat(event, 'lobby-chat-input')" class="flex gap-1.5">
+          <input id="lobby-chat-input" type="text" maxlength="60" placeholder="메시지 입력..."
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0077B6]" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#0077B6] hover:bg-[#023e8a] active:scale-95 text-white text-xs font-black transition">
+            전송
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== [화면 2] 역할 & 제시어 비밀 확인 화면 (ROLE_CHECK) ==================== -->
+    <section id="screen-role" class="hidden animate-screen bg-white rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span id="role-category-badge" class="bg-sky-100 text-[#0077B6] text-xs font-extrabold px-3 py-1 rounded-full">
+          🍲 부산 맛집
+        </span>
+        <span id="role-progress-text" class="text-xs font-extrabold text-slate-500">
+          1 / 4 번째 플레이어
+        </span>
+      </div>
+
+      <div class="text-center mb-4">
+        <h2 class="text-2xl font-black text-slate-900">
+          <span id="current-player-label" class="text-[#0077B6]">플레이어 1</span> 차례입니다
+        </h2>
+        <p class="text-xs text-slate-500 mt-1">주변 사람에게 화면이 보이지 않게 조심하세요!</p>
+      </div>
+
+      <div id="secret-card-box"
+        class="secret-card relative w-full h-64 rounded-3xl bg-gradient-to-br from-[#023e8a] to-[#0077B6] text-white flex flex-col items-center justify-center p-6 text-center shadow-xl cursor-pointer border-4 border-[#FFD166]/60 select-none">
+        
+        <div id="card-cover-view" class="flex flex-col items-center pointer-events-none">
+          <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center mb-3 animate-pulse">
+            <svg class="w-8 h-8 text-[#FFD166]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          </div>
+          <p class="text-lg font-black text-[#FFD166] mb-1">카드를 꾹 누르고 있으세요</p>
+          <p class="text-xs text-sky-100 leading-relaxed">
+            손가락을 떼면 즉시 가려집니다.<br/>확인 후 다음 단계로 넘어가세요!
+          </p>
+        </div>
+
+        <div id="card-secret-view" class="hidden flex-col items-center pointer-events-none">
+          <span id="secret-role-tag" class="text-xs font-black px-3 py-1 rounded-full bg-[#FFD166] text-[#023e8a] mb-3">
+            당신은 시민입니다
+          </span>
+          <div id="secret-word-text" class="text-3xl font-black tracking-tight text-white mb-2 break-keep">
+            돼지국밥
+          </div>
+          <p id="secret-hint-text" class="text-xs text-sky-100 bg-black/25 px-3.5 py-2 rounded-xl leading-relaxed break-keep">
+            💡 힌트: 뽀얀 돼지뼈 육수에 수육과 밥을 말아 부추무침을 얹어 먹는 부산 대표 음식
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <button id="next-player-btn" onclick="goToNextPlayer()" disabled
+          class="w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition flex items-center justify-center gap-2 cursor-not-allowed">
+          <span id="next-player-btn-text">먼저 카드를 눌러 확인해주세요</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== [화면 3] 토론 타이머 & 라이어 투표 화면 (DISCUSS & VOTE) ==================== -->
+    <section id="screen-discuss" class="hidden animate-screen bg-white rounded-3xl p-6 shadow-2xl">
+      <div class="text-center mb-4">
+        <span class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1">
+          토론 및 추리 타임
+        </span>
+        <h2 class="text-xl font-black text-slate-900">제시어를 한 줄씩 설명해보세요!</h2>
+        <p class="text-xs text-slate-500 mt-0.5">라이어에게 들키지 않게, 시민끼리는 통하게!</p>
+      </div>
+
+      <!-- 60초 카운트다운 타이머 카드 -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 mb-5 flex items-center justify-between shadow-inner">
+        <div>
+          <span class="text-[11px] font-bold text-sky-300 block">남은 토론 시간</span>
+          <div class="flex items-baseline gap-1">
+            <span id="timer-display" class="text-4xl font-black text-[#FFD166] tabular-nums">60</span>
+            <span class="text-sm font-bold text-slate-300">초</span>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="timer-toggle-btn" onclick="toggleTimer()"
+            class="px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-xs font-extrabold text-white transition">
+            일시정지
+          </button>
+          <button onclick="resetTimer()"
+            class="px-3.5 py-3 rounded-xl bg-[#0077B6] hover:bg-sky-600 active:scale-95 text-xs font-extrabold text-white transition">
+            리셋
+          </button>
+        </div>
+      </div>
+
+      <!-- 라이어 지목 투표 -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-sm font-black text-slate-800">🕵️ 라이어로 의심되는 사람 지목</span>
+          <span id="vote-status-hint" class="text-[11px] font-bold text-[#0077B6]">1명을 선택하세요</span>
+        </div>
+        <div id="vote-grid" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- 실시간 토론 채팅 & 이모티콘 (AI 대전 & 온라인 공용) -->
+      <div id="discuss-chat-box" class="hidden mb-4 pt-3 border-t border-slate-200">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-black text-slate-800">💬 실시간 힌트 토론 & 리액션</span>
+          <span class="text-[10px] font-bold text-[#0077B6]">질문하면 AI가 바로 답장해요!</span>
+        </div>
+        <div class="grid grid-cols-6 gap-1.5 mb-2">
+          <button type="button" onclick="sendRoomEmoji('🤨')" class="py-1 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-90 text-base transition">🤨</button>
+          <button type="button" onclick="sendRoomEmoji('🚨')" class="py-1 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-90 text-base transition">🚨</button>
+          <button type="button" onclick="sendRoomEmoji('😂')" class="py-1 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-base transition">😂</button>
+          <button type="button" onclick="sendRoomEmoji('🤥')" class="py-1 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-base transition">🤥</button>
+          <button type="button" onclick="sendRoomEmoji('👍')" class="py-1 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-base transition">👍</button>
+          <button type="button" onclick="sendRoomEmoji('💦')" class="py-1 rounded-xl bg-slate-100 hover:bg-sky-100 active:scale-90 text-base transition">💦</button>
+        </div>
+        <div id="discuss-chat-log" class="h-36 overflow-y-auto bg-slate-50 rounded-2xl p-2.5 mb-2 space-y-1.5 border border-slate-200/80 text-xs">
+          <div class="text-center text-[11px] text-slate-400 py-8">제시어에 대한 힌트나 의심되는 이유를 채팅으로 적어보세요!</div>
+        </div>
+        <form onsubmit="sendRoomChat(event, 'discuss-chat-input')" class="flex gap-1.5">
+          <input id="discuss-chat-input" type="text" maxlength="80" placeholder="예: 갈매기 너 아까 말 수상한데?"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0077B6]" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#0077B6] hover:bg-[#023e8a] active:scale-95 text-white text-xs font-black transition">
+            전송
+          </button>
+        </form>
+      </div>
+
+      <button id="reveal-result-btn" onclick="revealResult()" disabled
+        class="w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition shadow-sm cursor-not-allowed">
+        투표할 플레이어를 선택하세요
+      </button>
+    </section>
+
+    <!-- ==================== [화면 4] 최종 결과 공개 화면 (RESULT) ==================== -->
+    <section id="screen-result" class="hidden animate-screen bg-white rounded-3xl p-6 shadow-2xl text-center">
+      <div id="result-badge" class="inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-emerald-100 text-emerald-700">
+        🎉 시민 팀 승리! 라이어 검거 성공!
+      </div>
+
+      <h2 id="result-headline" class="text-2xl font-black text-slate-900 mb-1">
+        라이어는 <span class="text-[#0077B6]">플레이어 2</span>였습니다!
+      </h2>
+      <p id="result-subtext" class="text-xs text-slate-500 mb-5">
+        정확하게 라이어를 찾아냈습니다!
+      </p>
+
+      <div class="animate-reveal bg-gradient-to-br from-sky-50 to-amber-50/60 border-2 border-[#0077B6]/30 rounded-2xl p-5 mb-5">
+        <span id="result-category-label" class="text-xs font-extrabold text-[#0077B6] block mb-1">
+          이번 라운드 제시어 (부산 맛집)
+        </span>
+        <div id="result-word-display" class="text-3xl font-black text-slate-900 mb-2">
+          씨앗호떡
+        </div>
+        <p id="result-hint-display" class="text-xs text-slate-600 leading-relaxed bg-white/80 p-3 rounded-xl border border-slate-200/70 break-keep">
+          💡 해바라기씨, 호박씨, 땅콩 등 고소한 견과류를 듬뿍 넣어 바삭하게 구운 남포동 명물 간식
+        </p>
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="play-again-btn" onclick="playAgainSameSettings()"
+          class="w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-lg shadow-lg shadow-amber-500/25 transition">
+          🔄 새 제시어로 바로 다시하기
+        </button>
+        <button onclick="resetToHome()"
+          class="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 font-extrabold text-sm transition">
+          처음 화면으로 돌아가기
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full max-w-md text-center pt-4 pb-1">
+    <p class="text-[11px] text-sky-100/85 leading-relaxed">
+      본 웹앱은 개인정보를 수집하지 않으며,<br/>
+      <strong>2026 디지털새싹AI 소셜벤처 스튜디오</strong>에서 Gemini AI를 활용해 제작되었습니다.
+    </p>
+  </footer>
+
+  <!-- 10초 게임 방법 모달 -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-screen">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-black text-slate-900">🕵️ 10초 만에 보는 부싼라이어 규칙</h3>
+        <button type="button" onclick="toggleRulesModal(false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <ol class="space-y-2.5 text-xs text-slate-600 leading-relaxed mb-5">
+        <li class="bg-sky-50 p-3 rounded-2xl">
+          <strong class="text-[#0077B6] block mb-0.5">1. 비밀 역할 확인</strong>
+          단 1명의 <strong>라이어</strong>를 제외한 모든 부산 시민에게 동일한 부산 제시어가 주어집니다.
+        </li>
+        <li class="bg-amber-50 p-3 rounded-2xl">
+          <strong class="text-amber-700 block mb-0.5">2. 60초 한 줄 설명 토론</strong>
+          시민은 라이어에게 제시어를 들키지 않게 설명하고, 라이어는 다른 제시어를 떠올리며 거짓말로 연기하세요!
+        </li>
+        <li class="bg-slate-100 p-3 rounded-2xl">
+          <strong class="text-slate-800 block mb-0.5">3. 라이어 지목 투표</strong>
+          가장 의심되는 사람을 투표해 라이어를 찾아내면 시민 승리, 들키지 않으면 라이어 승리!
+        </li>
+      </ol>
+      <button type="button" onclick="toggleRulesModal(false)" class="w-full py-3.5 rounded-2xl bg-[#0077B6] text-white font-black text-sm">
+        알겠어요! 게임하러 가기
+      </button>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast-box" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200 w-max max-w-[90vw]">
+    <div id="toast-message" class="bg-slate-900/95 text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-xl border border-white/15 text-center">
+      알림 메시지
+    </div>
+  </div>
+
+  <!-- 실시간 이모티콘 플로팅 레이어 -->
+  <div id="emoji-float-layer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'busan-liar-app';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let roomUnsubscribe = null;
+    let useLocalSyncFallback = false;
+    let localSyncChannel = null;
+
+    function getLocalUserId() {
+      let id = sessionStorage.getItem('busan_liar_uid');
+      if (!id) {
+        id = 'local_' + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('busan_liar_uid', id);
+      }
+      return id;
+    }
+
+    function activateLocalFallback() {
+      useLocalSyncFallback = true;
+      currentUser = { uid: getLocalUserId() };
+      if ('BroadcastChannel' in window && !localSyncChannel) {
+        localSyncChannel = new BroadcastChannel('busan_liar_sync');
+        localSyncChannel.onmessage = (e) => {
+          if (e.data && e.data.code === gameState.roomCode) {
+            const raw = localStorage.getItem(`busan_room_${e.data.code}`);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              gameState.roomData = parsed;
+              syncOnlineUI(parsed);
+            }
+          }
+        };
+      }
+      window.addEventListener('storage', (e) => {
+        if (gameState.roomCode && e.key === `busan_room_${gameState.roomCode}` && e.newValue) {
+          const parsed = JSON.parse(e.newValue);
+          gameState.roomData = parsed;
+          syncOnlineUI(parsed);
+        }
+      });
+    }
+
+    async function initMultiplayerBackend() {
+      if (!firebaseConfig) {
+        activateLocalFallback();
+      } else {
+        try {
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+        } catch (err) {
+          console.warn("Firebase 연결 불가, 로컬 멀티플레이 엔진으로 자동 전환:", err);
+          activateLocalFallback();
+        }
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const roomParam = urlParams.get('room');
+      if (roomParam) {
+        document.getElementById('room-code-input').value = roomParam.toUpperCase();
+        switchPlayMode('online');
+      }
+    }
+    initMultiplayerBackend();
+
+    /**
+     * 1. 부산 로컬 제시어 데이터베이스 (각 카테고리별 16개)
+     */
+    const BUSAN_DATA = {
+      food: {
+        label: "🍲 부산 맛집 & 로컬 푸드",
+        items: [
+          { word: "돼지국밥", hint: "뽀얀 돼지뼈 육수에 수육과 밥을 말아 부추무침(정구지)을 얹어 먹는 부산의 소울푸드" },
+          { word: "씨앗호떡", hint: "해바라기씨, 호박씨, 땅콩 등 견과류를 듬뿍 넣어 바삭하게 구운 남포동 명물 간식" },
+          { word: "부산 밀면", hint: "한국전쟁 피난민들이 구호품 밀가루로 냉면을 대신해 만든 시원한 면 요리" },
+          { word: "낙곱새", hint: "낙지, 한우 곱창, 새우에 매콤한 양념과 당면을 넣고 자작하게 끓여 비벼 먹는 전골" },
+          { word: "동래파전", hint: "기장 다시마 육수 반죽에 쪽파와 해산물을 듬뿍 올려 부드럽게 지져낸 전통 파전" },
+          { word: "부산 어묵", hint: "생선살 함량이 높아 쫄깃하며 영도·부평깡통시장에서 어묵바나 물떡과 함께 즐기는 음식" },
+          { word: "비빔당면", hint: "삶은 당면 위에 시금치, 어묵, 단무지 고명을 올리고 매콤달콤한 양념장에 비벼 먹는 분식" },
+          { word: "물떡", hint: "뜨끈한 어묵 국물에 길쭉한 가래떡을 꼬치에 꽂아 푹 불려 간장에 찍어 먹는 부산 길거리 간식" },
+          { word: "꼼장어 구이", hint: "자갈치시장과 기장 일대에서 연탄불이나 짚불에 매콤하게 구워 먹는 부산 대표 별미" },
+          { word: "기장 대게", hint: "동해안 기장 시장에서 찜통에 쪄내어 살이 꽉 차고 게딱지 볶음밥까지 즐길 수 있는 해산물" },
+          { word: "유부주머니", hint: "부평깡통시장 명물로, 당면과 채소를 채운 유부를 미나리로 묶어 어묵 국물에 끓인 음식" },
+          { word: "개미집", hint: "부산에서 시작해 전국적으로 유명해진 낙곱새 전문 노포 식당 브랜드" },
+          { word: "영도 해녀촌 김밥", hint: "바다 바로 앞 바위에서 성게알과 컵라면을 곁들여 먹는 영도 중리 해변의 명물" },
+          { word: "부산 팥빙수", hint: "남포동 골목에서 곱게 간 얼음 위에 달콤한 단팥과 떡, 젤리를 얹어 파는 옛날식 빙수" },
+          { word: "완당", hint: "구름을 삼킨 듯 얇고 부드러운 만두피에 고기소를 넣어 맑은 육수에 끓여 먹는 남포동 향토 음식" },
+          { word: "초량 밀면", hint: "부산역 건너편 초량동 일대에 줄 서서 먹는 노포가 모여 있는 부산 대표 면 요리" }
+        ]
+      },
+      spot: {
+        label: "🌉 광안리·해운대 부산 명소",
+        items: [
+          { word: "광안대교", hint: "광안리 해수욕장 앞바다를 가로지르며 밤마다 화려한 조명과 드론쇼 배경이 되는 현수교" },
+          { word: "해운대 해수욕장", hint: "초고층 빌딩 스카이라인과 넓은 백사장이 어우러진 대한민국 대표 여름 휴양지" },
+          { word: "감천문화마을", hint: "산자락을 따라 계단식으로 지어진 알록달록한 집들과 어린왕자 포토존이 유명한 마을" },
+          { word: "자갈치시장", hint: "'오이소! 보이소! 사이소!' 활기찬 상인들의 목소리와 싱싱한 활어회가 가득한 국내 최대 수산시장" },
+          { word: "흰여울문화마을", hint: "영도 절벽 위 해안산책로를 따라 하얀 집들과 감성 카페들이 줄지어 있는 영화 촬영지" },
+          { word: "태종대", hint: "영도 남쪽 끝에 위치한 해안 절벽 명소로, 다누비 열차를 타고 등대와 기암절벽을 감상하는 곳" },
+          { word: "해동용궁사", hint: "산속이 아닌 바닷가 갯바위 위에 지어져 파도 소리와 함께 일출을 볼 수 있는 사찰" },
+          { word: "해운대 블루라인파크", hint: "옛 동해남부선 철길을 따라 바다 위를 달리는 알록달록한 해변열차와 스카이캡슐 명소" },
+          { word: "서면 젊음의거리", hint: "부산 지하철 1·2호선이 만나는 최대 번화가이자 맛집·카페·놀거리가 모인 중심지" },
+          { word: "BIFF 광장", hint: "부산국제영화제가 시작된 남포동 거리로, 영화인 핸드프린팅과 씨앗호떡 노점이 유명한 곳" },
+          { word: "송도 해상케이블카", hint: "송도해수욕장 바다 위를 가로질러 암남공원까지 바닥이 투명한 캐빈을 타고 건너는 명소" },
+          { word: "다대포 해수욕장", hint: "낙동강과 바다가 만나는 곳으로, 붉은 노을과 음악분수·고우니 생태길이 아름다운 해변" },
+          { word: "국제시장", hint: "피난민들의 삶의 터전에서 시작해 구제 골목과 만물의 거리가 이어지는 부산 대표 전통시장" },
+          { word: "부산시민공원", hint: "과거 미군기지(하야리아 부대) 부지를 시민들을 위한 도심 속 대형 숲과 잔디광장으로 탈바꿈한 공원" },
+          { word: "F1963", hint: "수영구 망미동의 옛 와이어 공장을 개조해 서점, 전시관, 카페가 어우러진 복합문화공간" },
+          { word: "동백섬 & 누리마루", hint: "해운대 해변 끝에 이어진 산책로와 APEC 정상회의가 열렸던 유리 돔 건축물 명소" }
+        ]
+      },
+      dialect: {
+        label: "🗣️ 찐 부산 사투리",
+        items: [
+          { word: "단디해라", hint: "'제대로, 꼼꼼하게, 정신 똑바로 차리고 해라'라는 뜻의 부산 대표 응원·당부 표현" },
+          { word: "억수로", hint: "'엄청나게, 매우, 대단히'를 강조할 때 쓰는 경상도·부산 대표 부사" },
+          { word: "살아있네", hint: "영화 '범죄와의 전쟁'에서 유명해진 말로, '분위기나 기세가 아주 좋다'는 감탄사" },
+          { word: "쪼매", hint: "'조금, 약간'을 귀엽고 정감 있게 줄여서 부르는 사투리" },
+          { word: "머라카노", hint: "'뭐라고 하는 거니?'라는 뜻으로, 상대방 말을 못 알아들었거나 황당할 때 쓰는 말" },
+          { word: "와이라노", hint: "'왜 이러니? 무슨 일이니?'라며 걱정하거나 타박할 때 쓰는 표현" },
+          { word: "밥 뭇나", hint: "부산 사람들이 안부를 물을 때 인사처럼 건네는 '밥 먹었니?'라는 다정한 표현" },
+          { word: "가시나 / 머스마", hint: "부산에서 여자아이(가시나)와 남자아이(머스마)를 친근하게 부르는 호칭" },
+          { word: "지긴다", hint: "'죽인다'의 사투리 발음으로, 풍경이나 음식이 '끝내주게 멋지다'는 뜻" },
+          { word: "방가방가 / 반갑데이", hint: "오랜만에 만난 친구에게 정겹게 '반갑다!'라고 건네는 사투리 어미" },
+          { word: "치아라", hint: "'치워라, 그만해라, 신경 끄라'라는 뜻으로 쿨하게 넘길 때 쓰는 표현" },
+          { word: "파이다", hint: "'별로다, 좋지 않다, 형편없다'라는 뜻을 짧게 줄여 말하는 부산 형용사" },
+          { word: "천지삐까리", hint: "어떤 물건이나 사람이 '사방에 아주 널려 있고 매우 많다'는 뜻의 재미있는 표현" },
+          { word: "매매", hint: "'꼼꼼하게, 빈틈없이, 깨끗하게'라는 뜻으로 '매매 씻어라'처럼 쓰는 말" },
+          { word: "퍼뜩", hint: "'빨리, 얼른, 서둘러서'라는 뜻으로 재촉할 때 쓰는 경쾌한 부사" },
+          { word: "아이가", hint: "문장 끝에 붙어 '~아니냐?', '~맞지?'라고 상대의 동의를 구할 때 쓰는 추임새" }
+        ]
+      }
+    };
+
+    const AI_BOT_PROFILES = [
+      { uid: 'ai_seagull', name: '🤖 광안리갈매기', persona: '광안리 바닷가에 사는 유쾌하고 눈치 빠른 갈매기' },
+      { uid: 'ai_gukbap', name: '🤖 서면국밥장인', persona: '서면 골목에서 30년째 국밥을 말아온 구수한 부산 아재' },
+      { uid: 'ai_surfer', name: '🤖 해운대서퍼', persona: '송정·해운대 파도를 타는 트렌디하고 솔직한 MZ 서퍼' },
+      { uid: 'ai_halmae', name: '🤖 영도할매', persona: '영도 흰여울마을에서 다 지켜보고 있는 직설적인 부산 할매' },
+      { uid: 'ai_hotteok', name: '🤖 남포동호떡왕', persona: 'BIFF 광장에서 씨앗호떡을 굽는 수다쟁이 사장님' }
+    ];
+
+    /**
+     * 2. 게임 상태(State) 관리 객체
+     */
+    const gameState = {
+      mode: 'ai', // 'ai' | 'online' | 'local'
+      aiTotalCount: 4,
+      aiDifficulty: 'normal', // 'easy' | 'normal' | 'hard'
+      aiPlayers: [],
+      aiMessages: [],
+      aiTurnTimeouts: [],
+      aiReplyLock: false,
+      playerCount: 4,
+      selectedCategory: 'food',
+      liarIndex: 0,
+      currentWordObj: null,
+      currentTurn: 0,
+      hasPeekedCurrentCard: false,
+      selectedVotePlayer: null,
+      timerSeconds: 60,
+      timerRunning: false,
+      timerInterval: null,
+      usedWords: { food: [], spot: [], dialect: [] },
+      roomCode: null,
+      roomData: null,
+      mySubmittedVote: null,
+      lastRenderedEmojiId: null
+    };
+
+    /**
+     * 3. 화면 전환 및 모드 탭 유틸리티
+     */
+    function showScreen(screenId) {
+      const screens = ['screen-lobby', 'screen-online-room', 'screen-role', 'screen-discuss', 'screen-result'];
+      screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === screenId) {
+          el.classList.remove('hidden');
+          el.classList.remove('animate-screen');
+          void el.offsetWidth;
+          el.classList.add('animate-screen');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    window.switchPlayMode = function(mode) {
+      gameState.mode = mode;
+      const tabAi = document.getElementById('tab-ai');
+      const tabOnline = document.getElementById('tab-online');
+      const tabLocal = document.getElementById('tab-local');
+      const panelAi = document.getElementById('panel-ai');
+      const panelOnline = document.getElementById('panel-online');
+      const panelLocal = document.getElementById('panel-local');
+
+      const activeClass = "py-2.5 px-1 rounded-xl bg-white text-[#0077B6] font-black text-[11px] shadow-sm transition";
+      const inactiveClass = "py-2.5 px-1 rounded-xl text-slate-500 font-bold text-[11px] transition";
+
+      tabAi.className = mode === 'ai' ? activeClass : inactiveClass;
+      tabOnline.className = mode === 'online' ? activeClass : inactiveClass;
+      tabLocal.className = mode === 'local' ? activeClass : inactiveClass;
+
+      panelAi.classList.toggle('hidden', mode !== 'ai');
+      panelOnline.classList.toggle('hidden', mode !== 'online');
+      panelLocal.classList.toggle('hidden', mode !== 'local');
+    };
+
+    window.changeAiTotalCount = function(delta) {
+      const next = gameState.aiTotalCount + delta;
+      if (next < 3) {
+        showToast("나를 포함해 최소 3명부터 플레이할 수 있어요!");
+        return;
+      }
+      if (next > 6) {
+        showToast("AI 모드는 최대 6명(나 + AI 5명)까지 가능해요!");
+        return;
+      }
+      gameState.aiTotalCount = next;
+      document.getElementById('ai-total-count-display').textContent = next;
+    };
+
+    window.selectAiDifficulty = function(diff) {
+      gameState.aiDifficulty = diff;
+      const descMap = {
+        easy: '허당 라이어 & 직관적인 힌트',
+        normal: '적당한 눈치와 거짓말 연기',
+        hard: '포커페이스 연기 & 고도의 심리전'
+      };
+      const descEl = document.getElementById('ai-difficulty-desc');
+      if (descEl) descEl.textContent = descMap[diff] || descMap.normal;
+
+      document.querySelectorAll('.ai-diff-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-diff') === diff;
+        if (isSelected) {
+          btn.className = "ai-diff-btn py-2 px-2 rounded-xl border-2 border-[#0077B6] bg-sky-50 text-[#0077B6] font-black text-xs transition";
+        } else {
+          btn.className = "ai-diff-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs transition";
+        }
+      });
+    };
+
+    /**
+     * 4. 로비 설정 핸들러 (인원수 및 부산 테마)
+     */
+    window.changePlayerCount = function(delta) {
+      const next = gameState.playerCount + delta;
+      if (next < 3) {
+        showToast("최소 3명부터 플레이할 수 있어요!");
+        return;
+      }
+      if (next > 8) {
+        showToast("최대 8명까지 함께할 수 있어요!");
+        return;
+      }
+      gameState.playerCount = next;
+      document.getElementById('player-count-display').textContent = next;
+    };
+
+    window.selectCategory = function(catKey) {
+      gameState.selectedCategory = catKey;
+      const buttons = document.querySelectorAll('.cat-btn');
+      buttons.forEach(btn => {
+        const isSelected = btn.getAttribute('data-cat') === catKey;
+        const badge = btn.querySelector('.check-badge');
+        if (isSelected) {
+          btn.classList.remove('border-slate-200', 'bg-white');
+          btn.classList.add('border-[#0077B6]', 'bg-sky-50/80');
+          if (badge) {
+            badge.classList.remove('bg-slate-200', 'text-transparent');
+            badge.classList.add('bg-[#0077B6]', 'text-white');
+          }
+        } else {
+          btn.classList.add('border-slate-200', 'bg-white');
+          btn.classList.remove('border-[#0077B6]', 'bg-sky-50/80');
+          if (badge) {
+            badge.classList.add('bg-slate-200', 'text-transparent');
+            badge.classList.remove('bg-[#0077B6]', 'text-white');
+          }
+        }
+      });
+    };
+
+    /**
+     * 5-0. AI 대전 모드 핵심 로직 (1인 플레이 + AI 봇 추론/거짓말/실시간 답장)
+     */
+    function clearAiTimers() {
+      gameState.aiTurnTimeouts.forEach(id => clearTimeout(id));
+      gameState.aiTurnTimeouts = [];
+    }
+
+    window.startAiGame = function() {
+      clearAiTimers();
+      gameState.mode = 'ai';
+      gameState.aiMessages = [];
+      gameState.selectedVotePlayer = null;
+      gameState.hasPeekedCurrentCard = false;
+
+      const myName = (document.getElementById('ai-nickname-input').value || '').trim() || '부산토박이';
+      const categoryObj = BUSAN_DATA[gameState.selectedCategory];
+      const allItems = categoryObj.items;
+      let used = gameState.usedWords[gameState.selectedCategory];
+
+      if (used.length >= allItems.length) {
+        used = [];
+        gameState.usedWords[gameState.selectedCategory] = [];
+      }
+
+      const availableItems = allItems.filter(item => !used.includes(item.word));
+      const chosen = availableItems[Math.floor(Math.random() * availableItems.length)];
+      gameState.usedWords[gameState.selectedCategory].push(chosen.word);
+      gameState.currentWordObj = chosen;
+
+      const botCount = gameState.aiTotalCount - 1;
+      const shuffledBots = [...AI_BOT_PROFILES].sort(() => Math.random() - 0.5).slice(0, botCount);
+      gameState.aiPlayers = [
+        { uid: 'human_me', name: `${myName} (나)`, isAi: false },
+        ...shuffledBots.map(b => ({ ...b, isAi: true }))
+      ];
+
+      gameState.liarIndex = Math.floor(Math.random() * gameState.aiPlayers.length);
+      const isMeLiar = gameState.liarIndex === 0;
+
+      const diffLabelMap = { easy: '🐣 하수', normal: '🧠 중수', hard: '🔥 고수' };
+      document.getElementById('role-category-badge').textContent = categoryObj.label;
+      document.getElementById('role-progress-text').textContent = `AI 대전 (${diffLabelMap[gameState.aiDifficulty]} · 총 ${gameState.aiPlayers.length}명)`;
+      document.getElementById('current-player-label').textContent = myName;
+
+      const roleTag = document.getElementById('secret-role-tag');
+      const wordText = document.getElementById('secret-word-text');
+      const hintText = document.getElementById('secret-hint-text');
+
+      if (isMeLiar) {
+        roleTag.textContent = "🚨 당신은 라이어입니다!";
+        roleTag.className = "text-xs font-black px-3 py-1 rounded-full bg-rose-500 text-white mb-3";
+        wordText.textContent = "당신은 LIAR!";
+        hintText.textContent = "🤫 제시어를 모르는 척 AI 친구들의 설명을 듣고 자연스럽게 연기하세요!";
+      } else {
+        roleTag.textContent = "✅ 당신은 부산 시민입니다";
+        roleTag.className = "text-xs font-black px-3 py-1 rounded-full bg-[#FFD166] text-[#023e8a] mb-3";
+        wordText.textContent = chosen.word;
+        hintText.textContent = `💡 힌트: ${chosen.hint}`;
+      }
+
+      hideSecretCard();
+      const nextBtn = document.getElementById('next-player-btn');
+      const nextBtnText = document.getElementById('next-player-btn-text');
+      nextBtn.disabled = true;
+      nextBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition flex items-center justify-center gap-2 cursor-not-allowed";
+      nextBtnText.textContent = "먼저 카드를 꾹 눌러 확인해주세요";
+
+      showScreen('screen-role');
+    };
+
+    function appendAiChatMessage(uid, name, text) {
+      gameState.aiMessages.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        uid,
+        name,
+        text
+      });
+      renderRoomMessages(gameState.aiMessages, 'human_me');
+    }
+
+    async function fetchGeminiAiStatement(bot, isBotLiar, wordObj, categoryLabel, userLatestMsg = null, recentChatHistory = []) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const diff = gameState.aiDifficulty || 'normal';
+
+      const allCatKeys = Object.keys(BUSAN_DATA);
+      const wrongCatKey = allCatKeys.find(k => k !== gameState.selectedCategory) || gameState.selectedCategory;
+      const candidatePool = diff === 'easy'
+        ? (BUSAN_DATA[wrongCatKey]?.items || [])
+        : (BUSAN_DATA[gameState.selectedCategory]?.items || []).filter(item => item.word !== wordObj.word);
+      const fakeWordObj = candidatePool[Math.floor(Math.random() * candidatePool.length)] || { word: "광안리", hint: "부산 대표 명소" };
+
+      const difficultyPromptRule = {
+        easy: isBotLiar
+          ? `[난이도: 하수] 너는 허당 라이어다! 주제를 잘못 짚어서 '${fakeWordObj.word}'(${fakeWordObj.hint})에 대한 엉뚱한 거짓말을 티 나게 해라.`
+          : `[난이도: 하수] 너는 솔직한 부산 시민이다. 제시어 '${wordObj.word}'(${wordObj.hint})의 핵심 특징을 꽤 구체적이고 쉽게 알려줘라.`,
+        normal: isBotLiar
+          ? `[난이도: 중수] 너는 지금 '라이어(LIAR)'다! 속으로 가짜 제시어('${fakeWordObj.word}' - ${fakeWordObj.hint})를 떠올리며 그게 진짜 제시어인 것처럼 뻔뻔하게 거짓말을 쳐라! 단, '${fakeWordObj.word}' 단어는 직접 말하지 마라.`
+          : `[난이도: 중수] 너는 '부산 시민'이다. 제시어 '${wordObj.word}'(${wordObj.hint})를 라이어에게 들키지 않으면서 시민끼리는 통할 만한 애매하고 센스 있는 한 줄 설명을 말해라.`,
+        hard: isBotLiar
+          ? `[난이도: 고수] 너는 프로 포커페이스 라이어다! 앞선 대화 뉘앙스를 교묘히 따라가면서 '${fakeWordObj.word}'(${fakeWordObj.hint})의 특징을 섞어 완벽한 시민인 척 거짓말하고, 의심받으면 역으로 남을 몰아세워라.`
+          : `[난이도: 고수] 너는 눈치 백단 부산 시민이다. 라이어가 절대 눈치채지 못하도록 '${wordObj.word}'(${wordObj.hint})를 고도로 은유적이고 추상적인 느낌으로만 묘사해라.`
+      };
+
+      const roleRule = difficultyPromptRule[diff] || difficultyPromptRule.normal;
+      const chatContext = recentChatHistory.length > 0
+        ? `\n[최근 대화 내역]\n${recentChatHistory.slice(-6).map(m => `${m.name}: ${m.text}`).join('\n')}`
+        : '';
+
+      const prompt = `너는 한국 부산 라이어 게임에 참여한 AI 플레이어 '${bot.name}'(${bot.persona})이다.
+카테고리: ${categoryLabel}
+${roleRule}${chatContext}
+${userLatestMsg ? `방금 플레이어가 채팅으로 "${userLatestMsg}"라고 말했다. 이 말에 자연스럽게 반응하며 답장해라.` : '이제 네 차례다. 제시어에 대한 첫 한 줄 설명을 해라.'}
+규칙: 반드시 친근한 부산 사투리로 1문장(45자 이내)만 출력하고, 설명이나 따옴표 없이 대사만 말해라.`;
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.9, maxOutputTokens: 80 }
+          })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) return text.replace(/^["']|["']$/g, '');
+        }
+      } catch (e) {
+        // API 키 미설정 환경에서는 로컬 스마트 AI 엔진 사용
+      }
+
+      return generateSmartLocalAiLine(isBotLiar, wordObj, gameState.selectedCategory, userLatestMsg, bot.name, fakeWordObj, diff);
+    }
+
+    function generateSmartLocalAiLine(isBotLiar, wordObj, catKey, userLatestMsg, botName = '', fakeWordObj = null, diff = 'normal') {
+      const allCatKeys = Object.keys(BUSAN_DATA);
+      const wrongCatKey = allCatKeys.find(k => k !== catKey) || catKey;
+      const pool = diff === 'easy'
+        ? (BUSAN_DATA[wrongCatKey]?.items || [])
+        : (BUSAN_DATA[catKey]?.items || []).filter(i => i.word !== wordObj.word);
+      const fallbackFake = fakeWordObj || pool[Math.floor(Math.random() * pool.length)] || wordObj;
+
+      if (userLatestMsg) {
+        const msg = userLatestMsg.trim();
+        const otherBots = gameState.aiPlayers.filter(p => p.isAi && p.name !== botName);
+        const randomOther = otherBots.length > 0 ? otherBots[Math.floor(Math.random() * otherBots.length)].name.replace('🤖 ', '') : '옆 사람';
+
+        if (msg.includes('?') || msg.includes('뭐') || msg.includes('어디') || msg.includes('언제') || msg.includes('맞')) {
+          if (isBotLiar) {
+            if (diff === 'easy') return `어... 그거 '${fallbackFake.hint.slice(0, 14)}...' 이거 맞지예?! 아 맞나? 💦`;
+            if (diff === 'hard') return `다 말해주면 라이어만 좋지예~ 아까 앞사람 말한 그 느낌 그대로 아이가 ㅋㅋ`;
+            return `그거 당연히 '${fallbackFake.hint.slice(0, 15)}...' 쪽이지예! 다 아는 걸 와 묻노 ㅋㅋ`;
+          } else {
+            if (diff === 'easy') return `대놓고 알려줄게! '${wordObj.hint.slice(0, 22)}...' 바로 그거 아이가!`;
+            if (diff === 'hard') return `음... 너무 자세히 말하면 라이어가 눈치채니까 분위기만 딱 떠올려봐라~`;
+            return `힌트 더 주자면 '${wordObj.hint.slice(0, 14)}...' 느낌이지예! 눈치챘나?`;
+          }
+        }
+        if (msg.includes('라이어') || msg.includes('의심') || msg.includes('수상') || msg.includes('거짓')) {
+          if (isBotLiar) {
+            if (diff === 'easy') return `어?! 내, 내가 와 라이어노! 나 진짜 부산 토박이 맞데이! 😱`;
+            if (diff === 'hard') return `허참, 나한테 몰아가기 전에 ${randomOther} 저 친구 아까 설명 모순된 거 못 봤나? 🤨`;
+            return `억울하데이! 난 어제도 그거 접했는데 오히려 ${randomOther} 저 친구가 말 돌리는 거 아이가?`;
+          }
+          return `내 말 들어보면 딱 시민인 거 알 건데! ${randomOther} 쪽을 함 의심해봐라~`;
+        }
+        if (msg.includes('먹') || msg.includes('맛') || msg.includes('가봤') || msg.includes('좋')) {
+          return isBotLiar
+            ? `맞다 맞다! 특히 거기 가면 무조건 양념 듬뿍 해서 먹어야 제맛이지예~ 👍`
+            : `오 역시 제대로 아네! 그거 알면 무조건 시민 맞지예~ 👍`;
+        }
+
+        const contextualReplies = isBotLiar
+          ? (diff === 'hard'
+              ? [
+                  `아까부터 보니까 진짜 시민끼리만 통하는 포인트가 있네예 ㅋㅋ 다들 눈치 빠르다!`,
+                  `내가 보기엔 ${randomOther} 저 친구가 아까부터 슬쩍 남의 말 묻어가려 하는데? 🤨`
+                ]
+              : [
+                  `맞다 맞다! 나도 딱 그거 생각하고 있었데이! 역시 시민끼리는 통하네 ㅋㅋ`,
+                  `어허~ 그거 원래 아침 일찍 가야 줄 안 서고 제대로 즐길 수 있는 거 아이가!`
+                ])
+          : [
+              `ㅋㅋ "${msg.slice(0, 10)}" 이라 카는 거 보니까 감 잡았나 보네?`,
+              `어허~ 방금 그 말 쪼매 수상한데? 진짜 제시어 아는 거 맞나? 🤨`,
+              `에이 설마~ 내가 보기엔 ${randomOther} 저 친구가 라이어 같은데?`
+            ];
+        return contextualReplies[Math.floor(Math.random() * contextualReplies.length)];
+      }
+
+      if (isBotLiar) {
+        const fakeHintParts = fallbackFake.hint.split(/[,.]/).map(s => s.trim()).filter(s => s.length > 4);
+        const fakeSnippet = fakeHintParts[0] || fallbackFake.hint;
+        if (diff === 'easy') {
+          return `음... 그거 딱 ${fakeSnippet.slice(0, 22)} 요런 느낌 맞지예...? 💦`;
+        }
+        if (diff === 'hard') {
+          const hardLieTemplates = [
+            `부산 토박이라면 어릴 때부터 한 번쯤은 다 겪어봤을 그 감성 아이가!`,
+            `딱 말로 설명하기는 애매한데, 친구들이랑 부산 놀러 가면 빠질 수 없는 거지예~`,
+            `나는 이거 생각하면 무조건 주말 저녁 분위기부터 딱 떠오르던데 다들 공감하제?`
+          ];
+          return hardLieTemplates[Math.floor(Math.random() * hardLieTemplates.length)];
+        }
+        const liarLieTemplates = [
+          `이거 딱 ${fakeSnippet.slice(0, 20)} 그런 스타일 아이가! 다들 알제?`,
+          `어제 친구랑도 얘기했는데 ${fakeSnippet.slice(0, 19)} 요게 진짜 핵심이지예~`,
+          `부산 사람이라면 무조건 알지! ${fakeSnippet.slice(0, 18)} 이거 억수로 유명하잖아!`
+        ];
+        return liarLieTemplates[Math.floor(Math.random() * liarLieTemplates.length)];
+      }
+
+      const hintParts = wordObj.hint.split(/[,.]/).map(s => s.trim()).filter(s => s.length > 4);
+      const snippet = hintParts[0] || wordObj.hint;
+      if (diff === 'easy') {
+        return `완전 쉬운 힌트! ${wordObj.hint.slice(0, 26)} 이거 바로 알겠제?`;
+      }
+      if (diff === 'hard') {
+        const hardCitizenTemplates = [
+          `부산의 찐 매력이 제대로 담긴 거라 타지 친구들 데려가면 무조건 좋아하더라~`,
+          `한 번 빠지면 계속 생각나는 매력이 있지예! 너무 자세히 말하면 라이어만 좋제 ㅋㅋ`,
+          `딱 로컬 감성 제대로 살아있는 거라 시민이면 첫 느낌만 들어도 바로 알 거라예!`
+        ];
+        return hardCitizenTemplates[Math.floor(Math.random() * hardCitizenTemplates.length)];
+      }
+      const prefixes = ["음 내 생각엔 ", "힌트 주자면 ", "이거 딱 ", "부산 사람이라면 "];
+      const suffixes = [" 느낌이지예~", " 그런 거 아이가!", " 요게 핵심인데 다들 알제?"];
+      return `${prefixes[Math.floor(Math.random() * prefixes.length)]}${snippet.slice(0, 22)}${suffixes[Math.floor(Math.random() * suffixes.length)]}`;
+    }
+
+    async function enterAiDiscussPhase() {
+      showScreen('screen-discuss');
+      document.getElementById('discuss-chat-box').classList.remove('hidden');
+      const diffLabelMap = { easy: '🐣 하수', normal: '🧠 중수', hard: '🔥 고수' };
+      document.getElementById('vote-status-hint').textContent = `[${diffLabelMap[gameState.aiDifficulty]}] 라이어 1명 지목`;
+      resetTimer(true);
+
+      const grid = document.getElementById('vote-grid');
+      grid.innerHTML = '';
+      gameState.aiPlayers.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = "vote-player-btn p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-extrabold text-sm text-slate-800 flex items-center justify-between transition active:scale-95";
+        btn.innerHTML = `
+          <span class="truncate">${p.name}</span>
+          <span class="vote-dot w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-[10px] text-transparent">✓</span>
+        `;
+        btn.onclick = () => selectVotePlayer(idx, btn, p.name);
+        grid.appendChild(btn);
+      });
+
+      const revealBtn = document.getElementById('reveal-result-btn');
+      revealBtn.disabled = true;
+      revealBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition shadow-sm cursor-not-allowed";
+      revealBtn.textContent = "AI 친구들의 설명을 듣고 투표하세요";
+
+      appendAiChatMessage('system', '사회자', '📢 토론 시작! AI 친구들이 차례대로 한 줄 설명을 남깁니다.');
+
+      const categoryLabel = BUSAN_DATA[gameState.selectedCategory].label;
+      gameState.aiPlayers.forEach((player, idx) => {
+        if (!player.isAi) return;
+        const delay = 1100 * idx;
+        const tId = setTimeout(async () => {
+          const isBotLiar = idx === gameState.liarIndex;
+          const line = await fetchGeminiAiStatement(player, isBotLiar, gameState.currentWordObj, categoryLabel, null, gameState.aiMessages);
+          appendAiChatMessage(player.uid, player.name, line);
+        }, delay);
+        gameState.aiTurnTimeouts.push(tId);
+      });
+    }
+
+    /**
+     * 5-A. 온라인 멀티플레이 방 생성 / 입장 / 실시간 동기화
+     */
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function getRoomDocRef(code) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'busan_liar_rooms', code);
+    }
+
+    async function saveRoomData(code, data) {
+      if (useLocalSyncFallback || !db) {
+        localStorage.setItem(`busan_room_${code}`, JSON.stringify(data));
+        if (localSyncChannel) {
+          localSyncChannel.postMessage({ code });
+        }
+        gameState.roomData = data;
+        syncOnlineUI(data);
+        return;
+      }
+      await setDoc(getRoomDocRef(code), data);
+    }
+
+    async function patchRoomData(code, patchObj, fullUpdatedData = null) {
+      if (useLocalSyncFallback || !db) {
+        const raw = localStorage.getItem(`busan_room_${code}`);
+        const current = raw ? JSON.parse(raw) : (fullUpdatedData || {});
+        const merged = { ...current };
+
+        Object.entries(patchObj).forEach(([k, v]) => {
+          if (k.startsWith('votes.')) {
+            const targetUid = k.split('.')[1];
+            merged.votes = { ...(merged.votes || {}), [targetUid]: v };
+          } else {
+            merged[k] = v;
+          }
+        });
+
+        localStorage.setItem(`busan_room_${code}`, JSON.stringify(merged));
+        if (localSyncChannel) {
+          localSyncChannel.postMessage({ code });
+        }
+        gameState.roomData = merged;
+        syncOnlineUI(merged);
+        return;
+      }
+      await updateDoc(getRoomDocRef(code), patchObj);
+    }
+
+    window.createOnlineRoom = async function() {
+      if (!currentUser) {
+        activateLocalFallback();
+      }
+      const nickname = document.getElementById('nickname-input').value.trim();
+      if (!nickname) {
+        showToast("먼저 내 닉네임을 입력해주세요!");
+        document.getElementById('nickname-input').focus();
+        return;
+      }
+
+      const code = generateRoomCode();
+      const initialData = {
+        code: code,
+        hostId: currentUser.uid,
+        category: gameState.selectedCategory,
+        phase: 'LOBBY',
+        players: [{ uid: currentUser.uid, name: nickname }],
+        liarUid: null,
+        word: null,
+        hint: null,
+        readyUids: [],
+        votes: {},
+        messages: [],
+        latestEmoji: null,
+        createdAt: Date.now()
+      };
+
+      try {
+        await saveRoomData(code, initialData);
+        subscribeToRoom(code);
+        showToast(`🎉 방(${code})이 생성되었습니다! 친구들에게 코드를 공유하세요!`);
+      } catch (err) {
+        console.error(err);
+        showToast("방 생성 중 오류가 발생했습니다.");
+      }
+    };
+
+    window.joinOnlineRoom = async function() {
+      if (!currentUser) {
+        activateLocalFallback();
+      }
+      const nickname = document.getElementById('nickname-input').value.trim();
+      const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+
+      if (!nickname) {
+        showToast("먼저 내 닉네임을 입력해주세요!");
+        document.getElementById('nickname-input').focus();
+        return;
+      }
+      if (code.length !== 6) {
+        showToast("6자리 방 코드를 정확히 입력해주세요!");
+        return;
+      }
+
+      try {
+        let data = null;
+        if (useLocalSyncFallback || !db) {
+          const raw = localStorage.getItem(`busan_room_${code}`);
+          if (!raw) {
+            showToast("존재하지 않는 방 코드입니다. 먼저 방을 만들어주세요!");
+            return;
+          }
+          data = JSON.parse(raw);
+        } else {
+          const snap = await getDoc(getRoomDocRef(code));
+          if (!snap.exists()) {
+            showToast("존재하지 않는 방 코드입니다. 다시 확인해주세요!");
+            return;
+          }
+          data = snap.data();
+        }
+
+        const existingPlayers = data.players || [];
+        const alreadyIn = existingPlayers.some(p => p.uid === currentUser.uid);
+
+        if (!alreadyIn) {
+          if (data.phase !== 'LOBBY') {
+            showToast("이미 게임이 진행 중인 방입니다!");
+            return;
+          }
+          if (existingPlayers.length >= 8) {
+            showToast("방 정원(최대 8명)이 가득 찼습니다!");
+            return;
+          }
+          await patchRoomData(code, {
+            players: [...existingPlayers, { uid: currentUser.uid, name: nickname }]
+          }, data);
+        }
+
+        subscribeToRoom(code);
+      } catch (err) {
+        console.error(err);
+        showToast("방 입장 중 오류가 발생했습니다.");
+      }
+    };
+
+    function subscribeToRoom(code) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      gameState.roomCode = code;
+      gameState.mode = 'online';
+
+      if (useLocalSyncFallback || !db) {
+        const raw = localStorage.getItem(`busan_room_${code}`);
+        if (raw) {
+          const data = JSON.parse(raw);
+          gameState.roomData = data;
+          syncOnlineUI(data);
+        }
+        return;
+      }
+
+      const roomRef = getRoomDocRef(code);
+      roomUnsubscribe = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) {
+          showToast("방이 종료되었습니다.");
+          leaveOnlineRoom();
+          return;
+        }
+        const data = snap.data();
+        gameState.roomData = data;
+        syncOnlineUI(data);
+      }, (error) => {
+        console.error("실시간 동기화 오류:", error);
+      });
+    }
+
+    function syncOnlineUI(data) {
+      const isHost = data.hostId === currentUser.uid;
+      const players = data.players || [];
+
+      renderRoomMessages(data.messages || []);
+      if (data.latestEmoji && data.latestEmoji.id !== gameState.lastRenderedEmojiId) {
+        gameState.lastRenderedEmojiId = data.latestEmoji.id;
+        spawnFloatingEmoji(data.latestEmoji.emoji, data.latestEmoji.senderName);
+      }
+
+      if (data.phase === 'LOBBY') {
+        clearInterval(gameState.timerInterval);
+        gameState.mySubmittedVote = null;
+        showScreen('screen-online-room');
+
+        document.getElementById('display-room-code').textContent = data.code;
+        document.getElementById('room-theme-badge').textContent = BUSAN_DATA[data.category]?.label || "🍲 부산 맛집";
+        document.getElementById('online-player-count').textContent = `${players.length} / 8명`;
+
+        const listEl = document.getElementById('online-players-list');
+        listEl.innerHTML = '';
+        players.forEach((p, idx) => {
+          const isMe = p.uid === currentUser.uid;
+          const isRoomHost = p.uid === data.hostId;
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-2xl border-2 flex items-center justify-between ${isMe ? 'border-[#0077B6] bg-sky-50' : 'border-slate-200 bg-slate-50'}`;
+          card.innerHTML = `
+            <span class="font-extrabold text-xs text-slate-800 truncate">${p.name} ${isMe ? '(나)' : ''}</span>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isRoomHost ? 'bg-[#FFD166] text-[#023e8a]' : 'bg-slate-200 text-slate-600'}">
+              ${isRoomHost ? '방장' : `#${idx + 1}`}
+            </span>
+          `;
+          listEl.appendChild(card);
+        });
+
+        const hostControls = document.getElementById('host-controls');
+        const guestMsg = document.getElementById('guest-waiting-msg');
+        if (isHost) {
+          hostControls.classList.remove('hidden');
+          guestMsg.classList.add('hidden');
+        } else {
+          hostControls.classList.add('hidden');
+          guestMsg.classList.remove('hidden');
+        }
+      } else if (data.phase === 'ROLE_CHECK') {
+        showScreen('screen-role');
+        const me = players.find(p => p.uid === currentUser.uid);
+        const isLiar = data.liarUid === currentUser.uid;
+        const readyUids = data.readyUids || [];
+        const amIReady = readyUids.includes(currentUser.uid);
+
+        document.getElementById('role-category-badge').textContent = BUSAN_DATA[data.category].label;
+        document.getElementById('role-progress-text').textContent = `확인 완료: ${readyUids.length} / ${players.length}명`;
+        document.getElementById('current-player-label').textContent = me ? me.name : "내 역할";
+
+        const roleTag = document.getElementById('secret-role-tag');
+        const wordText = document.getElementById('secret-word-text');
+        const hintText = document.getElementById('secret-hint-text');
+
+        if (isLiar) {
+          roleTag.textContent = "🚨 당신은 라이어입니다!";
+          roleTag.className = "text-xs font-black px-3 py-1 rounded-full bg-rose-500 text-white mb-3";
+          wordText.textContent = "당신은 LIAR!";
+          hintText.textContent = "🤫 제시어를 모르는 척 자연스럽게 대화에 섞여 정체를 숨기세요!";
+        } else {
+          roleTag.textContent = "✅ 당신은 부산 시민입니다";
+          roleTag.className = "text-xs font-black px-3 py-1 rounded-full bg-[#FFD166] text-[#023e8a] mb-3";
+          wordText.textContent = data.word;
+          hintText.textContent = `💡 힌트: ${data.hint}`;
+        }
+
+        const nextBtn = document.getElementById('next-player-btn');
+        const nextBtnText = document.getElementById('next-player-btn-text');
+
+        if (amIReady) {
+          nextBtn.disabled = true;
+          nextBtn.className = "w-full py-4 rounded-2xl bg-emerald-100 text-emerald-700 font-black text-sm flex items-center justify-center gap-2 cursor-default";
+          nextBtnText.textContent = `✅ 확인 완료! 다른 친구들을 기다리는 중 (${readyUids.length}/${players.length})`;
+        } else if (gameState.hasPeekedCurrentCard) {
+          nextBtn.disabled = false;
+          nextBtn.className = "w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer";
+          nextBtnText.textContent = "확인 완료! 토론 준비하기 ✓";
+        } else {
+          hideSecretCard();
+          nextBtn.disabled = true;
+          nextBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition flex items-center justify-center gap-2 cursor-not-allowed";
+          nextBtnText.textContent = "먼저 카드를 꾹 눌러 확인해주세요";
+        }
+
+        if (isHost && readyUids.length >= players.length && players.length > 0) {
+          patchRoomData(data.code, { phase: 'DISCUSS' }, data);
+        }
+      } else if (data.phase === 'DISCUSS') {
+        const wasHidden = document.getElementById('screen-discuss').classList.contains('hidden');
+        showScreen('screen-discuss');
+        document.getElementById('discuss-chat-box').classList.remove('hidden');
+        if (wasHidden) {
+          gameState.mySubmittedVote = null;
+          resetTimer(true);
+        }
+        renderOnlineVoteButtons(data);
+      } else if (data.phase === 'RESULT') {
+        clearInterval(gameState.timerInterval);
+        renderOnlineResult(data);
+        showScreen('screen-result');
+      }
+    }
+
+    /**
+     * 실시간 방 채팅 전송 및 이모티콘 리액션 기능 (AI 답장 포함)
+     */
+    window.sendRoomChat = async function(event, inputId) {
+      event.preventDefault();
+      const inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      // AI 대전 모드 실시간 채팅 + AI 자동 답장
+      if (gameState.mode === 'ai') {
+        const myPlayer = gameState.aiPlayers[0];
+        const myDisplayName = myPlayer ? myPlayer.name.replace(' (나)', '') : '나';
+        inputEl.value = '';
+        appendAiChatMessage('human_me', myDisplayName, text);
+
+        const aiBots = gameState.aiPlayers.map((p, idx) => ({ ...p, index: idx })).filter(p => p.isAi);
+        if (aiBots.length > 0 && !gameState.aiReplyLock) {
+          gameState.aiReplyLock = true;
+          const mentionedBot = aiBots.find(b => {
+            const cleanName = b.name.replace('🤖 ', '');
+            return text.includes(cleanName) || text.includes(cleanName.slice(0, 2)) || text.includes(cleanName.slice(-2));
+          });
+          const responder = mentionedBot || aiBots[Math.floor(Math.random() * aiBots.length)];
+
+          const logBox = document.getElementById('discuss-chat-log');
+          const typingId = 'ai-typing-indicator';
+          if (logBox) {
+            const oldTyping = document.getElementById(typingId);
+            if (oldTyping) oldTyping.remove();
+            const typingDiv = document.createElement('div');
+            typingDiv.id = typingId;
+            typingDiv.className = 'text-[11px] font-bold text-[#0077B6] px-2 py-1 animate-pulse';
+            typingDiv.textContent = `💬 ${responder.name} 답장 입력 중...`;
+            logBox.appendChild(typingDiv);
+            logBox.scrollTop = logBox.scrollHeight;
+          }
+
+          const replyDelay = 700 + Math.floor(Math.random() * 650);
+          const tId = setTimeout(async () => {
+            try {
+              const ind = document.getElementById(typingId);
+              if (ind) ind.remove();
+              const isBotLiar = responder.index === gameState.liarIndex;
+              const categoryLabel = BUSAN_DATA[gameState.selectedCategory].label;
+              const replyLine = await fetchGeminiAiStatement(
+                responder,
+                isBotLiar,
+                gameState.currentWordObj,
+                categoryLabel,
+                text,
+                gameState.aiMessages
+              );
+              appendAiChatMessage(responder.uid, responder.name, replyLine);
+            } finally {
+              gameState.aiReplyLock = false;
+            }
+          }, replyDelay);
+          gameState.aiTurnTimeouts.push(tId);
+        }
+        return;
+      }
+
+      const data = gameState.roomData;
+      if (!data || !currentUser) return;
+
+      const me = (data.players || []).find(p => p.uid === currentUser.uid);
+      const senderName = me ? me.name : "익명";
+      inputEl.value = '';
+
+      const newMsg = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        uid: currentUser.uid,
+        name: senderName,
+        text: text,
+        ts: Date.now()
+      };
+
+      try {
+        if (useLocalSyncFallback || !db) {
+          const updatedMsgs = [...(data.messages || []), newMsg];
+          await patchRoomData(data.code, { messages: updatedMsgs }, data);
+        } else {
+          await updateDoc(getRoomDocRef(data.code), {
+            messages: arrayUnion(newMsg)
+          });
+        }
+      } catch (err) {
+        console.error("채팅 전송 오류:", err);
+      }
+    };
+
+    window.sendRoomEmoji = async function(emoji) {
+      if (gameState.mode === 'ai') {
+        const myPlayer = gameState.aiPlayers[0];
+        spawnFloatingEmoji(emoji, myPlayer ? myPlayer.name : '나');
+        return;
+      }
+
+      const data = gameState.roomData;
+      if (!data || !currentUser) return;
+
+      const me = (data.players || []).find(p => p.uid === currentUser.uid);
+      const senderName = me ? me.name : "익명";
+
+      try {
+        await patchRoomData(data.code, {
+          latestEmoji: {
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            emoji: emoji,
+            senderName: senderName
+          }
+        }, data);
+      } catch (err) {
+        console.error("이모티콘 전송 오류:", err);
+      }
+    };
+
+    function spawnFloatingEmoji(emoji, senderName) {
+      const layer = document.getElementById('emoji-float-layer');
+      if (!layer) return;
+
+      const el = document.createElement('div');
+      el.className = 'floating-emoji flex flex-col items-center';
+      const randomLeft = Math.floor(18 + Math.random() * 64);
+      el.style.left = `${randomLeft}%`;
+
+      el.innerHTML = `
+        <span class="text-4xl drop-shadow-md">${emoji}</span>
+        <span class="mt-0.5 px-2 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-extrabold whitespace-nowrap shadow">
+          ${senderName}
+        </span>
+      `;
+      layer.appendChild(el);
+
+      setTimeout(() => {
+        el.remove();
+      }, 2150);
+    }
+
+    function renderRoomMessages(messages, selfUidOverride = null) {
+      const recent = messages.slice(-40);
+      const containers = ['lobby-chat-log', 'discuss-chat-log'];
+      const myUid = selfUidOverride || (currentUser ? currentUser.uid : null);
+
+      containers.forEach(containerId => {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+
+        if (recent.length === 0) {
+          box.innerHTML = `<div class="text-center text-[11px] text-slate-400 py-6">아직 대화가 없습니다. 첫 메시지를 남겨보세요!</div>`;
+          return;
+        }
+
+        const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        box.innerHTML = '';
+
+        recent.forEach(msg => {
+          const isMe = myUid && msg.uid === myUid;
+          const isSystem = msg.uid === 'system';
+          const row = document.createElement('div');
+
+          if (isSystem) {
+            row.className = 'text-center my-1';
+            row.innerHTML = `<span class="inline-block px-2.5 py-1 rounded-full bg-amber-100/80 text-amber-900 text-[10px] font-extrabold">${msg.text}</span>`;
+            box.appendChild(row);
+            return;
+          }
+
+          row.className = isMe ? 'flex flex-col items-end' : 'flex flex-col items-start';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'text-[10px] font-bold text-slate-400 px-1 mb-0.5';
+          nameSpan.textContent = isMe ? '나' : msg.name;
+
+          const bubble = document.createElement('div');
+          bubble.className = isMe
+            ? 'max-w-[82%] px-3 py-1.5 rounded-2xl rounded-tr-sm bg-[#0077B6] text-white font-medium break-words shadow-xs'
+            : 'max-w-[82%] px-3 py-1.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-slate-800 font-medium break-words shadow-xs';
+          bubble.textContent = msg.text;
+
+          row.appendChild(nameSpan);
+          row.appendChild(bubble);
+          box.appendChild(row);
+        });
+
+        if (wasNearBottom || recent.length <= 3) {
+          box.scrollTop = box.scrollHeight;
+        }
+      });
+    }
+
+    window.startOnlineGame = async function() {
+      const data = gameState.roomData;
+      if (!data || data.hostId !== currentUser.uid) return;
+      const players = data.players || [];
+
+      if (players.length < 3) {
+        showToast("최소 3명 이상 모여야 게임을 시작할 수 있어요!");
+        return;
+      }
+
+      const categoryObj = BUSAN_DATA[data.category];
+      const allItems = categoryObj.items;
+      const chosen = allItems[Math.floor(Math.random() * allItems.length)];
+      const randomLiar = players[Math.floor(Math.random() * players.length)];
+
+      gameState.hasPeekedCurrentCard = false;
+
+      await patchRoomData(data.code, {
+        phase: 'ROLE_CHECK',
+        liarUid: randomLiar.uid,
+        word: chosen.word,
+        hint: chosen.hint,
+        readyUids: [],
+        votes: {}
+      }, data);
+    };
+
+    function renderOnlineVoteButtons(data) {
+      const players = data.players || [];
+      const votes = data.votes || {};
+      const votedCount = Object.keys(votes).length;
+      const myVoteTargetUid = votes[currentUser.uid] || gameState.mySubmittedVote;
+      const isHost = data.hostId === currentUser.uid;
+
+      document.getElementById('vote-status-hint').textContent = `투표 현황: ${votedCount} / ${players.length}명 완료`;
+
+      const grid = document.getElementById('vote-grid');
+      grid.innerHTML = '';
+
+      players.forEach(p => {
+        const isSelected = myVoteTargetUid === p.uid;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isSelected
+          ? "vote-player-btn p-3.5 rounded-2xl border-2 border-[#0077B6] bg-sky-100/80 font-extrabold text-sm text-[#023e8a] flex items-center justify-between transition"
+          : "vote-player-btn p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-extrabold text-sm text-slate-800 flex items-center justify-between transition active:scale-95";
+        btn.innerHTML = `
+          <span class="truncate">${p.name}</span>
+          <span class="vote-dot w-5 h-5 rounded-full border-2 ${isSelected ? 'bg-[#0077B6] border-[#0077B6] text-white' : 'border-slate-300 text-transparent'} flex items-center justify-center text-[10px]">✓</span>
+        `;
+        btn.onclick = async () => {
+          gameState.mySubmittedVote = p.uid;
+          await patchRoomData(data.code, {
+            [`votes.${currentUser.uid}`]: p.uid
+          }, data);
+          showToast(`🗳️ ${p.name}님에게 투표했습니다!`);
+        };
+        grid.appendChild(btn);
+      });
+
+      const revealBtn = document.getElementById('reveal-result-btn');
+      if (isHost) {
+        if (votedCount > 0) {
+          revealBtn.disabled = false;
+          revealBtn.className = "w-full py-4 rounded-2xl bg-[#0077B6] hover:bg-[#023e8a] active:scale-[0.98] text-white font-black text-base transition shadow-lg cursor-pointer";
+          revealBtn.textContent = `투표 마감 & 정체 공개하기 (${votedCount}/${players.length}명 완료)`;
+        } else {
+          revealBtn.disabled = true;
+          revealBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition shadow-sm cursor-not-allowed";
+          revealBtn.textContent = "친구들의 투표를 기다리는 중...";
+        }
+      } else {
+        revealBtn.disabled = true;
+        revealBtn.className = "w-full py-4 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm cursor-default";
+        revealBtn.textContent = myVoteTargetUid
+          ? `✅ 투표 완료! 방장이 결과를 공개할 때까지 대기 중 (${votedCount}/${players.length})`
+          : "위에서 라이어로 의심되는 친구를 눌러 투표하세요!";
+      }
+    }
+
+    function renderOnlineResult(data) {
+      const players = data.players || [];
+      const votes = data.votes || {};
+      const tally = {};
+      Object.values(votes).forEach(targetUid => {
+        tally[targetUid] = (tally[targetUid] || 0) + 1;
+      });
+
+      let topVotedUid = null;
+      let maxVotes = -1;
+      Object.entries(tally).forEach(([uid, count]) => {
+        if (count > maxVotes) {
+          maxVotes = count;
+          topVotedUid = uid;
+        }
+      });
+
+      const liarPlayer = players.find(p => p.uid === data.liarUid);
+      const topVotedPlayer = players.find(p => p.uid === topVotedUid);
+      const isCaught = topVotedUid === data.liarUid;
+
+      const badge = document.getElementById('result-badge');
+      const headline = document.getElementById('result-headline');
+      const subtext = document.getElementById('result-subtext');
+
+      const liarName = liarPlayer ? liarPlayer.name : "알 수 없음";
+      const votedName = topVotedPlayer ? topVotedPlayer.name : "없음";
+
+      if (isCaught) {
+        badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-emerald-100 text-emerald-700";
+        badge.textContent = "🎉 시민 팀 승리! 라이어 검거 성공!";
+        headline.innerHTML = `라이어는 <span class="text-[#0077B6]">${liarName}</span>님이었습니다!`;
+        subtext.textContent = `최다 득표(${maxVotes}표)로 ${votedName}님의 연기를 정확히 간파했습니다!`;
+      } else {
+        badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-rose-100 text-rose-700";
+        badge.textContent = "😈 라이어 단독 승리! 검거 실패!";
+        headline.innerHTML = `진짜 라이어는 <span class="text-rose-600">${liarName}</span>님이었습니다!`;
+        subtext.textContent = `아쉽게도 최다 득표(${maxVotes}표)를 받은 ${votedName}님은 억울한 시민이었습니다.`;
+      }
+
+      document.getElementById('result-category-label').textContent =
+        `이번 라운드 제시어 (${BUSAN_DATA[data.category].label})`;
+      document.getElementById('result-word-display').textContent = data.word;
+      document.getElementById('result-hint-display').textContent = `💡 ${data.hint}`;
+
+      const isHost = data.hostId === currentUser.uid;
+      const playAgainBtn = document.getElementById('play-again-btn');
+      if (isHost) {
+        playAgainBtn.classList.remove('hidden');
+      } else {
+        playAgainBtn.classList.add('hidden');
+      }
+    }
+
+    window.copyRoomInvite = function() {
+      if (!gameState.roomCode) return;
+      const baseUrl = window.location.href.split('?')[0];
+      const inviteText = `[부싼라이어] 부산 테마 파티 게임에 초대합니다!\n방 코드: ${gameState.roomCode}\n접속 링크: ${baseUrl}?room=${gameState.roomCode}`;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = inviteText;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+
+      try {
+        document.execCommand('copy');
+        showToast(`📋 방 코드(${gameState.roomCode})와 초대 링크가 복사되었습니다!`);
+      } catch (err) {
+        showToast(`방 코드 ${gameState.roomCode}를 친구에게 알려주세요!`);
+      } finally {
+        document.body.removeChild(tempInput);
+      }
+    };
+
+    window.leaveOnlineRoom = function() {
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
+      gameState.roomCode = null;
+      gameState.roomData = null;
+      clearInterval(gameState.timerInterval);
+      hideSecretCard();
+      showScreen('screen-lobby');
+    };
+
+    /**
+     * 5-B. 오프라인 게임 시작 및 제시어 추첨 로직
+     */
+    window.startGame = function() {
+      gameState.mode = 'local';
+      const categoryObj = BUSAN_DATA[gameState.selectedCategory];
+      const allItems = categoryObj.items;
+      let used = gameState.usedWords[gameState.selectedCategory];
+
+      if (used.length >= allItems.length) {
+        used = [];
+        gameState.usedWords[gameState.selectedCategory] = [];
+      }
+
+      const availableItems = allItems.filter(item => !used.includes(item.word));
+      const chosen = availableItems[Math.floor(Math.random() * availableItems.length)];
+      gameState.usedWords[gameState.selectedCategory].push(chosen.word);
+
+      gameState.currentWordObj = chosen;
+      gameState.liarIndex = Math.floor(Math.random() * gameState.playerCount);
+      gameState.currentTurn = 0;
+      gameState.hasPeekedCurrentCard = false;
+      gameState.selectedVotePlayer = null;
+
+      setupRoleScreenForCurrentTurn();
+      showScreen('screen-role');
+    };
+
+    /**
+     * 6. 역할 확인 카드 렌더링 & 누르고 있을 때만 보이는 보안 인터랙션
+     */
+    function setupRoleScreenForCurrentTurn() {
+      const categoryObj = BUSAN_DATA[gameState.selectedCategory];
+      const playerNum = gameState.currentTurn + 1;
+      const isLiar = gameState.currentTurn === gameState.liarIndex;
+
+      document.getElementById('role-category-badge').textContent = categoryObj.label;
+      document.getElementById('role-progress-text').textContent = `${playerNum} / ${gameState.playerCount} 번째 플레이어`;
+      document.getElementById('current-player-label').textContent = `플레이어 ${playerNum}`;
+
+      const roleTag = document.getElementById('secret-role-tag');
+      const wordText = document.getElementById('secret-word-text');
+      const hintText = document.getElementById('secret-hint-text');
+
+      if (isLiar) {
+        roleTag.textContent = "🚨 당신은 라이어입니다!";
+        roleTag.className = "text-xs font-black px-3 py-1 rounded-full bg-rose-500 text-white mb-3";
+        wordText.textContent = "당신은 LIAR!";
+        hintText.textContent = "🤫 제시어를 모르는 척 자연스럽게 대화에 섞여 정체를 숨기세요!";
+      } else {
+        roleTag.textContent = "✅ 당신은 부산 시민입니다";
+        roleTag.className = "text-xs font-black px-3 py-1 rounded-full bg-[#FFD166] text-[#023e8a] mb-3";
+        wordText.textContent = gameState.currentWordObj.word;
+        hintText.textContent = `💡 힌트: ${gameState.currentWordObj.hint}`;
+      }
+
+      hideSecretCard();
+      gameState.hasPeekedCurrentCard = false;
+
+      const nextBtn = document.getElementById('next-player-btn');
+      const nextBtnText = document.getElementById('next-player-btn-text');
+      nextBtn.disabled = true;
+      nextBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition flex items-center justify-center gap-2 cursor-not-allowed";
+      nextBtnText.textContent = "먼저 카드를 꾹 눌러 확인해주세요";
+    }
+
+    function revealSecretCard() {
+      const cardBox = document.getElementById('secret-card-box');
+      const coverView = document.getElementById('card-cover-view');
+      const secretView = document.getElementById('card-secret-view');
+
+      cardBox.classList.add('is-holding');
+      coverView.classList.add('hidden');
+      secretView.classList.remove('hidden');
+      secretView.classList.add('flex');
+
+      if (!gameState.hasPeekedCurrentCard) {
+        gameState.hasPeekedCurrentCard = true;
+        const nextBtn = document.getElementById('next-player-btn');
+        const nextBtnText = document.getElementById('next-player-btn-text');
+
+        if (gameState.mode === 'ai') {
+          nextBtn.disabled = false;
+          nextBtn.className = "w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer";
+          nextBtnText.textContent = "확인 완료! AI 친구들과 토론 시작 →";
+        } else if (gameState.mode === 'online') {
+          nextBtn.disabled = false;
+          nextBtn.className = "w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer";
+          nextBtnText.textContent = "확인 완료! 토론 준비하기 ✓";
+        } else {
+          const isLastPlayer = gameState.currentTurn === gameState.playerCount - 1;
+          nextBtn.disabled = false;
+          nextBtn.className = "w-full py-4 rounded-2xl bg-[#FFD166] hover:bg-[#ffca4b] active:scale-[0.98] text-[#023e8a] font-black text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer";
+          nextBtnText.textContent = isLastPlayer
+            ? "모두 확인 완료! 토론 시작하기 →"
+            : `확인 완료! 플레이어 ${gameState.currentTurn + 2}에게 넘기기 →`;
+        }
+      }
+    }
+
+    function hideSecretCard() {
+      const cardBox = document.getElementById('secret-card-box');
+      const coverView = document.getElementById('card-cover-view');
+      const secretView = document.getElementById('card-secret-view');
+
+      cardBox.classList.remove('is-holding');
+      secretView.classList.add('hidden');
+      secretView.classList.remove('flex');
+      coverView.classList.remove('hidden');
+    }
+
+    (function bindHoldEvents() {
+      const cardBox = document.getElementById('secret-card-box');
+
+      const onPressStart = (e) => {
+        if (e.cancelable) e.preventDefault();
+        revealSecretCard();
+      };
+      const onPressEnd = () => {
+        hideSecretCard();
+      };
+
+      cardBox.addEventListener('mousedown', onPressStart);
+      cardBox.addEventListener('mouseup', onPressEnd);
+      cardBox.addEventListener('mouseleave', onPressEnd);
+      cardBox.addEventListener('touchstart', onPressStart, { passive: false });
+      cardBox.addEventListener('touchend', onPressEnd);
+      cardBox.addEventListener('touchcancel', onPressEnd);
+    })();
+
+    window.goToNextPlayer = async function() {
+      hideSecretCard();
+      if (gameState.mode === 'ai') {
+        enterAiDiscussPhase();
+        return;
+      }
+
+      if (gameState.mode === 'online') {
+        const data = gameState.roomData;
+        if (!data) return;
+        const readyUids = data.readyUids || [];
+        if (!readyUids.includes(currentUser.uid)) {
+          await patchRoomData(data.code, {
+            readyUids: [...readyUids, currentUser.uid]
+          }, data);
+        }
+        return;
+      }
+
+      if (gameState.currentTurn < gameState.playerCount - 1) {
+        gameState.currentTurn++;
+        setupRoleScreenForCurrentTurn();
+      } else {
+        enterDiscussPhase();
+      }
+    };
+
+    /**
+     * 7. 토론 타이머 및 라이어 투표 단계
+     */
+    function enterDiscussPhase() {
+      showScreen('screen-discuss');
+      document.getElementById('discuss-chat-box').classList.add('hidden');
+      document.getElementById('vote-status-hint').textContent = "1명을 선택하세요";
+      renderVoteButtons();
+      resetTimer(true);
+    }
+
+    function renderVoteButtons() {
+      const grid = document.getElementById('vote-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < gameState.playerCount; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = "vote-player-btn p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 font-extrabold text-sm text-slate-800 flex items-center justify-between transition active:scale-95";
+        btn.innerHTML = `
+          <span>플레이어 ${i + 1}</span>
+          <span class="vote-dot w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-[10px] text-transparent">✓</span>
+        `;
+        btn.onclick = () => selectVotePlayer(i, btn);
+        grid.appendChild(btn);
+      }
+
+      const revealBtn = document.getElementById('reveal-result-btn');
+      revealBtn.disabled = true;
+      revealBtn.className = "w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-black text-base transition shadow-sm cursor-not-allowed";
+      revealBtn.textContent = "투표할 플레이어를 선택하세요";
+    }
+
+    function selectVotePlayer(index, clickedBtn, customLabel = null) {
+      gameState.selectedVotePlayer = index;
+
+      document.querySelectorAll('.vote-player-btn').forEach(btn => {
+        btn.classList.remove('border-[#0077B6]', 'bg-sky-100/80', 'text-[#023e8a]');
+        btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-800');
+        const dot = btn.querySelector('.vote-dot');
+        dot.classList.remove('bg-[#0077B6]', 'border-[#0077B6]', 'text-white');
+        dot.classList.add('border-slate-300', 'text-transparent');
+      });
+
+      clickedBtn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-800');
+      clickedBtn.classList.add('border-[#0077B6]', 'bg-sky-100/80', 'text-[#023e8a]');
+      const activeDot = clickedBtn.querySelector('.vote-dot');
+      activeDot.classList.remove('border-slate-300', 'text-transparent');
+      activeDot.classList.add('bg-[#0077B6]', 'border-[#0077B6]', 'text-white');
+
+      const revealBtn = document.getElementById('reveal-result-btn');
+      revealBtn.disabled = false;
+      revealBtn.className = "w-full py-4 rounded-2xl bg-[#0077B6] hover:bg-[#023e8a] active:scale-[0.98] text-white font-black text-base transition shadow-lg cursor-pointer";
+      const targetName = customLabel || `플레이어 ${index + 1}`;
+      revealBtn.textContent = `${targetName} 지목! 정체 공개하기`;
+    }
+
+    function startTimerInterval() {
+      clearInterval(gameState.timerInterval);
+      gameState.timerRunning = true;
+      document.getElementById('timer-toggle-btn').textContent = "일시정지";
+
+      gameState.timerInterval = setInterval(() => {
+        if (gameState.timerSeconds > 0) {
+          gameState.timerSeconds--;
+          updateTimerDisplay();
+          if (gameState.timerSeconds === 0) {
+            clearInterval(gameState.timerInterval);
+            gameState.timerRunning = false;
+            document.getElementById('timer-toggle-btn').textContent = "종료됨";
+            showToast("⏰ 60초 토론 종료! 이제 라이어를 지목해주세요!");
+          }
+        }
+      }, 1000);
+    }
+
+    window.toggleTimer = function() {
+      if (gameState.timerSeconds === 0) {
+        resetTimer(true);
+        return;
+      }
+      if (gameState.timerRunning) {
+        clearInterval(gameState.timerInterval);
+        gameState.timerRunning = false;
+        document.getElementById('timer-toggle-btn').textContent = "재개";
+      } else {
+        startTimerInterval();
+      }
+    };
+
+    window.resetTimer = function(autoStart = true) {
+      clearInterval(gameState.timerInterval);
+      gameState.timerSeconds = 60;
+      updateTimerDisplay();
+      if (autoStart) {
+        startTimerInterval();
+      } else {
+        gameState.timerRunning = false;
+        document.getElementById('timer-toggle-btn').textContent = "시작";
+      }
+    };
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      display.textContent = gameState.timerSeconds;
+      if (gameState.timerSeconds <= 10) {
+        display.classList.remove('text-[#FFD166]');
+        display.classList.add('text-rose-400');
+      } else {
+        display.classList.add('text-[#FFD166]');
+        display.classList.remove('text-rose-400');
+      }
+    }
+
+    /**
+     * 8. 최종 결과 공개 화면
+     */
+    window.revealResult = async function() {
+      if (gameState.mode === 'ai') {
+        clearInterval(gameState.timerInterval);
+        clearAiTimers();
+
+        const isCaught = gameState.selectedVotePlayer === gameState.liarIndex;
+        const liarPlayer = gameState.aiPlayers[gameState.liarIndex];
+        const votedPlayer = gameState.aiPlayers[gameState.selectedVotePlayer];
+
+        const badge = document.getElementById('result-badge');
+        const headline = document.getElementById('result-headline');
+        const subtext = document.getElementById('result-subtext');
+
+        if (isCaught) {
+          badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-emerald-100 text-emerald-700";
+          badge.textContent = "🎉 시민 팀 승리! 라이어 검거 성공!";
+          headline.innerHTML = `라이어는 <span class="text-[#0077B6]">${liarPlayer.name}</span>였습니다!`;
+          subtext.textContent = `날카로운 추리! ${votedPlayer.name}의 연기를 정확히 간파했습니다.`;
+        } else {
+          badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-rose-100 text-rose-700";
+          badge.textContent = "😈 라이어 승리! 검거 실패!";
+          headline.innerHTML = `진짜 라이어는 <span class="text-rose-600">${liarPlayer.name}</span>였습니다!`;
+          subtext.textContent = `아쉽게도 지목한 ${votedPlayer.name}은(는) 억울한 부산 시민이었습니다.`;
+        }
+
+        document.getElementById('result-category-label').textContent =
+          `이번 라운드 제시어 (${BUSAN_DATA[gameState.selectedCategory].label})`;
+        document.getElementById('result-word-display').textContent = gameState.currentWordObj.word;
+        document.getElementById('result-hint-display').textContent = `💡 ${gameState.currentWordObj.hint}`;
+
+        document.getElementById('play-again-btn').classList.remove('hidden');
+        showScreen('screen-result');
+        return;
+      }
+
+      if (gameState.mode === 'online') {
+        const data = gameState.roomData;
+        if (data && data.hostId === currentUser.uid) {
+          await patchRoomData(data.code, { phase: 'RESULT' }, data);
+        }
+        return;
+      }
+
+      clearInterval(gameState.timerInterval);
+      const isCaught = gameState.selectedVotePlayer === gameState.liarIndex;
+      const actualLiarNum = gameState.liarIndex + 1;
+      const votedNum = gameState.selectedVotePlayer + 1;
+
+      const badge = document.getElementById('result-badge');
+      const headline = document.getElementById('result-headline');
+      const subtext = document.getElementById('result-subtext');
+
+      if (isCaught) {
+        badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-emerald-100 text-emerald-700";
+        badge.textContent = "🎉 시민 팀 승리! 라이어 검거 성공!";
+        headline.innerHTML = `라이어는 <span class="text-[#0077B6]">플레이어 ${actualLiarNum}</span>였습니다!`;
+        subtext.textContent = `만장일치 추리 성공! 플레이어 ${votedNum}의 연기를 간파했습니다.`;
+      } else {
+        badge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-black mb-3 bg-rose-100 text-rose-700";
+        badge.textContent = "😈 라이어 단독 승리! 검거 실패!";
+        headline.innerHTML = `진짜 라이어는 <span class="text-rose-600">플레이어 ${actualLiarNum}</span>였습니다!`;
+        subtext.textContent = `아쉽게도 플레이어 ${votedNum}은(는) 억울한 부산 시민이었습니다.`;
+      }
+
+      document.getElementById('result-category-label').textContent =
+        `이번 라운드 제시어 (${BUSAN_DATA[gameState.selectedCategory].label})`;
+      document.getElementById('result-word-display').textContent = gameState.currentWordObj.word;
+      document.getElementById('result-hint-display').textContent = `💡 ${gameState.currentWordObj.hint}`;
+
+      document.getElementById('play-again-btn').classList.remove('hidden');
+      showScreen('screen-result');
+    };
+
+    window.playAgainSameSettings = async function() {
+      if (gameState.mode === 'ai') {
+        startAiGame();
+        return;
+      }
+      if (gameState.mode === 'online') {
+        const data = gameState.roomData;
+        if (data && data.hostId === currentUser.uid) {
+          gameState.hasPeekedCurrentCard = false;
+          await patchRoomData(data.code, {
+            phase: 'LOBBY',
+            liarUid: null,
+            word: null,
+            hint: null,
+            readyUids: [],
+            votes: {}
+          }, data);
+        }
+        return;
+      }
+      startGame();
+    };
+
+    window.resetToHome = function() {
+      clearAiTimers();
+      if (gameState.mode === 'online' && gameState.roomCode) {
+        leaveOnlineRoom();
+        return;
+      }
+      clearInterval(gameState.timerInterval);
+      hideSecretCard();
+      showScreen('screen-lobby');
+    };
+
+    /**
+     * 9. 모달 및 링크 복사 공유 기능
+     */
+    window.toggleRulesModal = function(show) {
+      const modal = document.getElementById('rules-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    };
+
+    window.copyShareLink = function() {
+      if (gameState.mode === 'online' && gameState.roomCode) {
+        copyRoomInvite();
+        return;
+      }
+      const shareUrl = window.location.href;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareUrl;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+
+      try {
+        document.execCommand('copy');
+        showToast("🔗 게임 링크 복사 완료! 친구에게 공유해보세요!");
+      } catch (err) {
+        showToast("브라우저 주소창의 URL을 복사해 공유해주세요!");
+      } finally {
+        document.body.removeChild(tempInput);
+      }
+    };
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2400);
+    }
+  </script>
+</body>
+</html>
